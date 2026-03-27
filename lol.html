@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>•••dle</title>
+
+<style>
+
+body{
+margin:0;
+background: radial-gradient(circle at top,#4b2a5a,#1c1026);
+font-family:Arial, Helvetica, sans-serif;
+display:flex;
+align-items:center;
+justify-content:center;
+height:100vh;
+color:white;
+}
+
+/* screens */
+
+.screen{
+display:none;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+}
+
+.active{
+display:flex;
+}
+
+/* menu */
+
+.menu-title{
+font-size:48px;
+margin-bottom:40px;
+text-shadow:0 0 20px #c957ff;
+}
+
+.menu-btn{
+padding:15px 40px;
+font-size:20px;
+border:none;
+border-radius:10px;
+background:#c957ff;
+color:white;
+cursor:pointer;
+transition:.2s;
+}
+
+.menu-btn:hover{
+transform:scale(1.1);
+box-shadow:0 0 20px #c957ff;
+}
+
+/* grid */
+
+#grid{
+display:grid;
+grid-template-columns:repeat(5,70px);
+grid-gap:10px;
+margin-bottom:40px;
+}
+
+.tile{
+width:70px;
+height:70px;
+border:3px solid rgba(255,255,255,0.25);
+display:flex;
+align-items:center;
+justify-content:center;
+font-size:32px;
+font-weight:bold;
+border-radius:8px;
+text-transform:uppercase;
+}
+
+.correct{
+background:#5cffb3;
+box-shadow:0 0 15px #5cffb3;
+}
+
+.present{
+background:#ffc857;
+box-shadow:0 0 15px #ffc857;
+}
+
+.wrong{
+background:#444;
+}
+
+/* keyboard */
+
+#keyboard{
+display:flex;
+flex-direction:column;
+gap:10px;
+}
+
+.keyRow{
+display:flex;
+gap:8px;
+justify-content:center;
+}
+
+.key{
+background:#d6d6d6;
+color:black;
+border-radius:8px;
+padding:14px 16px;
+font-weight:bold;
+cursor:pointer;
+}
+
+.key.correct{background:#5cffb3;}
+.key.present{background:#ffc857;}
+.key.wrong{background:#555;color:#aaa;}
+
+.big{
+padding:14px 22px;
+}
+
+/* result */
+
+#message{
+margin-top:20px;
+font-size:26px;
+}
+
+.win{
+color:#7affd5;
+text-shadow:0 0 15px #7affd5;
+}
+
+.lose{
+color:#ff7a9c;
+text-shadow:0 0 15px #ff7a9c;
+}
+
+#restart{
+margin-top:20px;
+padding:10px 20px;
+border:none;
+border-radius:8px;
+background:#c957ff;
+color:white;
+cursor:pointer;
+display:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<!-- MAIN MENU -->
+
+<div id="menu" class="screen active">
+<div class="menu-title">•••dle</div>
+<button class="menu-btn" onclick="startGame()">PLAY</button>
+</div>
+
+<!-- GAME -->
+
+<div id="game" class="screen">
+
+<div id="grid"></div>
+
+<div id="keyboard"></div>
+
+<div id="message"></div>
+<button id="restart" onclick="goMenu()">Main Menu</button>
+
+</div>
+
+<script>
+
+/* WORD LIST */
+
+const WORDS=[
+"APPLE","ALIEN","BRAIN","BRAVE","BLINK","CHAOS","CHESS",
+"abstract","academy","accent","accept","accident","accompany","account","accurate","accuse",
+"achieve","acid","acquire","active","adapt","add","addict","address","adjust","admit",
+"advance","advantage","adventure","adverse","advertise","advice","advocate","affect","afford","afraid",
+"agency","agent","aggressive","agree","aid","aim","air","airport","alarm","album",
+"alcohol","alert","alien","alike","alive","allocate","allow","almost","alone","along",
+"alter","alternative","always","amateur","amazing","ambition","amount","amuse","analyze","ancestor",
+"ancient","angel","anger","angle","animal","announce","annual","another","answer","anticipate",
+"anxiety","any","anyone","anything","apart","apologize","appeal","appear","appetite","apply",
+"appoint","appreciate","approach","appropriate","approve","arch","area","argue","arise","arm",
+"army","arrange","arrest","arrival","article","artist","artistic","artwork","ascend","ask",
+"aspect","assert","assess","asset","assist","associate","assume","assure","astonish","attach",
+"attack","attempt","attend","attention","attitude","attract","attribute","author","authority","automatic",
+"available","average","avoid","award","aware","awesome","awful","awkward","baby","background",
+"bacteria","balance","ball","balloon","ban","band","bank","banner","bar","barely",
+"bargain","barrel","base","basic","basis","battle","beach","beam","bear","beast",
+"beat","beautiful","become","before","begin","behave","behind","being","belief","believe",
+"bell","belong","below","belt","bench","benefit","beside","best","betray","better",
+"between","beyond","bicycle","bid","big","bike","bill","bind","biology","bird",
+"birth","birthday","biscuit","bite","bitter","black","blade","blame","blank","blanket",
+"blind","block","blood","bloom","blow","blue","board","boast","body","bold",
+"bomb","bond","bone","bonus","book","boom","boost","boot","border","bored",
+"borrow","boss","both","bottle","bottom","bounce","bound","bow","bowl","box",
+"boy","brain","branch","brave","bread","break","breakfast","breath","breathe","brick",
+"bridge","brief","bright","bring","broad","broadcast","broken","brother","brown","brush",
+"brutal","bubble","budget","build","bullet","bunch","burden","burn","burst","bury",
+"bus","business","busy","butter","button","buy","buyer","cabin","cable","cafe",
+"cage","cake","calculate","calendar","call","calm","camera","camp","campaign","can",
+"cancel","cancer","candidate","candle","candy","canvas","cap","capable","capacity","capital",
+"captain","capture","car","card","care","career","careful","careless","carpet","carry",
+"cartoon","case","cash","casino","cast","casual","catch","category","cause","caution",
+"cave","ceiling","celebrate","cell","center","central","century","ceremony","certain","chain",
+"chair","challenge","champion","chance","change","channel","chaos","chapter","character","charge",
+"charity","charm","chart","chase","cheap","check","cheer","chemical","chest","chicken",
+"chief","child","childhood","chill","chip","choice","choose","church","circle","circumstance",
+"citizen","city","civil","claim","clap","class","classic","clean","clear","clerk",
+"clever","client","climate","climb","clinic","clock","close","cloth","cloud","club",
+"clue","coach","coal","coast","coat","code","coffee","coin","cold","collaborate",
+"collapse","colleague","collect","college","color","column","combat","combine","come","comfort",
+"comic","command","comment","commercial","commit","common","communicate","community","company","compare",
+"compete","complain","complete","complex","complicate","compose","compound","comprehend","concern","concert",
+"conclude","concrete","condition","conduct","conference","confess","confidence","confident","confirm","conflict",
+"confuse","connect","conquer","conscious","consent","consider","consist","constant","construct","consult",
+"consume","contact","contain","content","contest","context","continue","contract","contrast","contribute",
+"control","convenient","conversation","convert","convey","convince","cook","cool","cooperate","coordinate",
+"cope","copy","core","correct","cost","cottage","cotton","couch","cough","council",
+"count","country","couple","courage","course","court","cousin","cover","cow","crash",
+"create","creature","credit","crew","crime","criminal","crisis","critic","critical","criticize",
+"crop","cross","crowd","crucial","cruel","cry","cultural","culture","curious","current",
+"curse","curve","custom","customer","cute","cycle","daily","damage","dance","danger",
+"dangerous","dark","data","database","date","daughter","dawn","day","deal","debate",
+"debt","decade","decide","decision","declare","decline","decorate","decrease","deep","defeat",
+"defend","define","definite","degree","delay","deliver","demand","democracy","demonstrate","dense",
+"dental","deny","depart","depend","deposit","depth","describe","desert","design","desire",
+"desk","destroy","detail","detect","determine","develop","device","devote","diagram","diary",
+"die","diet","differ","difference","different","difficult","dig","digital","dignity","dilemma",
+"dimension","diminish","dinner","direct","direction","director","dirt","dirty","disability","disagree",
+"disappear","disappoint","disaster","discipline","disclose","discover","discuss","disease","dish","dismiss",
+"display","distance","distinct","distinguish","distribute","district","diverse","divide","division","doctor",
+"document","dog","domestic","dominate","door","double","doubt","down","downtown","dozen",
+"drag","drama","dramatic","draw","dream","dress","drift","drink","drive","driver",
+"drop","drug","dry","due","dull","dumb","during","dust","duty","dynamic",
+"eager","ear","early","earn","earth","earthquake","easily","east","easy","eat",
+"economic","edge","edit","educate","effect","effective","efficiency","efficient","effort","egg",
+"either","elaborate","elect","election","electric","elegant","element","elevate","eligible","eliminate",
+"elite","else","embrace","emerge","emergency","emotion","emotional","emphasis","employ","employee",
+"employer","empower","enable","encounter","encourage","end","endless","enemy","energy","enforce",
+"engage","engine","engineer","enhance","enjoy","enormous","enough","ensure","enter","enterprise",
+"entertain","entire","entrance","entry","environment","equal","equipment","equivalent","era","error",
+"escape","especially","essential","establish","estate","estimate","evaluate","even","evening","event",
+"eventually","ever","every","everybody","everyone","everything","evidence","evident","evil","evolve",
+"exact","exaggerate","examine","example","exceed","excellent","except","exchange","excite","exclude",
+"excuse","execute","exercise","exhibit","exist","exit","expand","expect","expedition","experience",
+"expert","explain","explode","explore","export","expose","express","extend","extensive","external",
+"extra","extreme","eye","fabric","face","fact","factor","factory","faculty","fail",
+"fair","faith","fall","false","familiar","family","famous","fan","fancy","fantastic",
+"fantasy","farm","farmer","fashion","fast","fat","fate","father","fault","favor",
+"favorite","fear","feature","federal","fee","feed","feel","female","fence","festival",
+"fetch","fever","few","fiber","fiction","field","fierce","fight","figure","file",
+"fill","film","final","finance","find","fine","finger","finish","fire","firm",
+"first","fish","fitness","fix","flag","flame","flash","flat","flavor","flee",
+"flesh","flight","float","flood","floor","flour","flower","fluid","fly","focus",
+"fold","follow","food","fool","foot","football","force","forecast","foreign","forest",
+"forget","forgive","form","formal","format","former","formula","fortune","forum","forward",
+"fossil","found","foundation","fountain","four","fraction","frame","free","freedom","freeze",
+"frequent","fresh","friend","friendly","fright","front","fruit","frustrate","fuel","full",
+"function","fund","fundamental","funeral","funny","fur","furniture","future","gain","galaxy",
+"gallery","game","gap","garage","garden","garlic","gas","gate","gather","gaze",
+"gear","gender","general","generate","generous","genius","gentle","gentleman","geography","gesture",
+"get","ghost","giant","gift","girl","give","glad","glance","glass","global",
+"glorious","glove","go","goal","goat","God","gold","golden","good","govern",
+"government","grab","grade","gradual","graduate","grain","grand","grant","grass","grave",
+"great","green","greet","grey","grid","grief","grin","grind","grip","grocery",
+"ground","group","grow","guarantee","guard","guess","guest","guide","guilty","guitar",
+"gun","guy","habit","hair","half","hall","halt","hammer","hand","handle",
+"hang","happen","happy","harbor","hard","hardware","harm","harvest","hat","hate",
+"have","he","head","health","healthy","hear","heart","heat","heaven","heavy",
+"help","her","here","heritage","hero","hesitate","hey","hidden","hide","high",
+"highlight","highway","hill","him","himself","hint","hire","his","history","hit",
+"hobby","hold","hole","holiday","holy","home","honest","honey","honor","hook",
+"hope","horizon","horizontal","horn","horror","horse","hospital","host","hot","hotel",
+"hour","house","hover","how","however","huge","human","humble","humor","hundred",
+"hungry","hunt","hunter","hurry","hurt","husband","hut","idea","ideal","identify",
+"identity","ignore","ill","illegal","illness","illustrate","image","imagination","imagine","immediate",
+"impact","impatient","implement","imply","import","important","impose","impress","impressive","improve",
+"impulse","in","inability","inch","incident","include","income","incorporate","increase","indeed",
+"independent","indicate","individual","industry","infant","infect","influence","inform","information","infrastructure",
+"initial","initiative","injure","injury","innocent","inquire","inside","insist","inspire","install",
+"instance","instead","instinct","instruct","instrument","insurance","intend","intense","intention","interaction",
+"interest","interior","internal","international","internet","interpret","interrupt","interval","interview","introduce",
+"invention","invest","investigate","investment","invite","involve","iron","island","issue","it",
+"item","its","itself","jacket","jail","jam","January","jar","jaw","jealous",
+"jeans","jeep","jewel","job","join","joint","joke","journal","journey","joy",
+"judge","judgment","juice","jump","junior","jury","just","justice","justify","keen",
+"keep","key","keyboard","kick","kid","kill","kind","kingdom","kiss","kitchen",
+"knee","kneel","knife","knock","know","knowledge","label","labor","laboratory","lack",
+"lady","lake","lamp","land","landscape","lane","language","large","largely","last",
+"late","later","laugh","launch","law","lawyer","layer","lazy","lead","leader",
+"leaf","league","lean","learn","least","leave","lecture","left","leg","legacy",
+"legal","legend","leisure","lend","length","less","lesson","let","letter","level",
+"liberal","library","license","lie","life","lift","light","like","likely","limit",
+"line","link","lion","liquid","list","listen","literary","literature","little","live",
+"load","loan","local","locate","location","lock","long","look","loop","lose",
+"loss","lost","lot","loud","love","lovely","lover","low","lower","loyal",
+"luck","lucky","lunch","luxury","machine","mad","magazine","magic","maintain","major",
+"majority","make","male","mall","man","manage","management","manager","manner","many",
+"map","margin","mark","market","marriage","marry","mask","mass","master","match",
+"material","math","matter","maximum","may","maybe","mayor","me","meal","mean",
+"meaning","meanwhile","measure","meat","media","medical","medicine","meet","meeting","melody",
+"melt","member","memory","mental","mention","menu","mere","message","metal","method",
+"middle","midnight","might","military","milk","mind","mine","mineral","minimum","minor",
+"minute","mirror","miss","mission","mistake","mix","mixture","mobile","model","moderate",
+"modern","modest","moment","money","monitor","month","mood","moon","moral","more",
+"morning","most","mostly","mother","motion","motivate","motor","mountain","mouse","mouth",
+"move","movement","movie","much","multiple","murder","muscle","museum","music","musical",
+"must","mutual","mysterious","myth","naked","name","narrow","nation","national","native",
+"natural","nature","near","nearby","nearly","neat","necessary","neck","need","negative",
+"negotiate","neighbor","neither","nerve","nervous","network","neutral","never","nevertheless","new",
+"news","newspaper","next","nice","night","nobody","nod","noise","nominate","none",
+"normal","north","nose","not","note","nothing","notice","notion","novel","now",
+"nowhere","nuclear","number","numerous","nurse","nut","object","objective","obligation","observe",
+"obtain","obvious","occasion","occupy","occur","ocean","odd","offer","office","officer",
+"official","often","oil","old","olive","Olympic","on","once","one","online",
+"only","open","operate","opinion","opportunity","oppose","opposite","option","orange","order",
+"ordinary","organ","organization","organize","origin","original","other","otherwise","ought","our",
+"ours","ourselves","out","outcome","outside","outstanding","oven","over","overall","overcome",
+"overlook","owe","own","owner","pace","pack","package","page","pain","painful",
+"paint","painter","painting","pair","palace","pale","palm","pan","panel","paper",
+"parade","parent","park","part","participate","particular","partly","partner","party","pass",
+"passage","passion","past","path","patient","pattern","pause","pay","payment","peace",
+"peak","peer","penalty","pencil","penetrate","people","pepper","perfect","perform","performance",
+"perhaps","period","permanent","permission","permit","person","personal","perspective","persuade","pet",
+"phase","philosophy","phone","photo","phrase","physical","physics","piano","pick","picture",
+"piece","pile","pill","pilot","pinch","pine","pink","pipe","pitch","place",
+"plain","plan","plane","planet","planning","plant","plastic","plate","platform","play",
+"player","pleasant","please","pleasure","plenty","plot","plug","plus","pocket","poem",
+"poet","poetry","point","police","policy","political","politics","pollution","pool","poor",
+"popular","population","porch","port","portion","portrait","position","positive","possess","possibility",
+"possible","post","potential","pound","pour","poverty","powerful","practice","praise","pray",
+"precise","predict","prefer","pregnant","prepare","presence","present","preserve","president","press",
+"pressure","pretend","pretty","prevent","previous","price","pride","primary","prime","principal",
+"principle","print","prior","priority","prison","private","prize","probability","probable","problem",
+"procedure","proceed","process","produce","product","production","professional","professor","profile","profit",
+"program","progress","project","promise","promote","proof","proper","property","proportion","proposal",
+"propose","protect","prove","provide","public","publish","pull","pulse","pump","punch",
+"punish","pupil","purchase","pure","purpose","push","put","puzzle","quality","quantity",
+"quarter","question","quick","quiet","quite","race","racial","radio","rail","rain",
+"raise","range","rank","rapid","APPLE","ALIEN","BRAIN","BRAVE","BLINK","CHAOS","CHESS",
+"CLOUD","CRANE","CANDY","DELTA","DREAM","DRIVE","EARTH",
+"EAGLE","EVENT","FLAME","FRAME","FROST","GHOST","GLASS",
+"GRACE","HONEY","HOUSE","HUMAN","IMAGE","INDEX","JELLY",
+"KNIFE","LASER","LIGHT","LEVEL","MAGIC","METAL","MOUSE",
+"NERVE","NEVER","NEURO","OCEAN","OTHER","PANEL","PIXEL",
+"POWER","QUEST","QUIET","RIVER","ROBOT","SOLAR","SPACE",
+"STONE","STORM","STREAM","SWEET","TABLE","TIGER","ULTRA",
+"UNITY","VIRAL","VIDEO","WATER","WORLD","YOUTH","ZEBRA"
+]
+
+function randomWord(){
+return WORDS[Math.floor(Math.random()*WORDS.length)]
+}
+
+/* variables */
+
+const ROWS=6
+const COLS=5
+
+let word=""
+let currentRow=0
+let currentCol=0
+let grid=[]
+let gameOver=false
+
+const menu=document.getElementById("menu")
+const game=document.getElementById("game")
+const gridEl=document.getElementById("grid")
+const keyboardEl=document.getElementById("keyboard")
+const messageEl=document.getElementById("message")
+const restartBtn=document.getElementById("restart")
+
+/* start */
+
+function startGame(){
+
+menu.classList.remove("active")
+game.classList.add("active")
+
+initGame()
+
+}
+
+function goMenu(){
+location.reload()
+}
+
+/* init */
+
+function initGame(){
+
+word=randomWord()
+
+currentRow=0
+currentCol=0
+gameOver=false
+
+grid=Array.from({length:ROWS},()=>Array(COLS).fill(""))
+
+gridEl.innerHTML=""
+keyboardEl.innerHTML=""
+messageEl.textContent=""
+restartBtn.style.display="none"
+
+/* grid */
+
+for(let r=0;r<ROWS;r++){
+for(let c=0;c<COLS;c++){
+
+let tile=document.createElement("div")
+tile.className="tile"
+tile.id=`tile-${r}-${c}`
+
+gridEl.appendChild(tile)
+
+}
+}
+
+/* keyboard */
+
+const layout=["QWERTYUIOP","ASDFGHJKL"]
+
+layout.forEach(row=>{
+
+let rowDiv=document.createElement("div")
+rowDiv.className="keyRow"
+
+row.split("").forEach(letter=>{
+
+let key=document.createElement("div")
+key.className="key"
+key.textContent=letter
+key.onclick=()=>press(letter)
+key.id="key-"+letter
+
+rowDiv.appendChild(key)
+
+})
+
+keyboardEl.appendChild(rowDiv)
+
+})
+
+let last=document.createElement("div")
+last.className="keyRow"
+
+let enter=document.createElement("div")
+enter.className="key big"
+enter.textContent="ENTER"
+enter.onclick=submitWord
+last.appendChild(enter)
+
+"ZXCVBNM".split("").forEach(letter=>{
+
+let key=document.createElement("div")
+key.className="key"
+key.textContent=letter
+key.onclick=()=>press(letter)
+key.id="key-"+letter
+
+last.appendChild(key)
+
+})
+
+let back=document.createElement("div")
+back.className="key big"
+back.textContent="⌫"
+back.onclick=removeLetter
+
+last.appendChild(back)
+
+keyboardEl.appendChild(last)
+
+}
+
+/* input */
+
+function press(letter){
+
+if(gameOver) return
+if(currentCol>=COLS) return
+
+grid[currentRow][currentCol]=letter
+
+document.getElementById(`tile-${currentRow}-${currentCol}`).textContent=letter
+
+currentCol++
+
+}
+
+function removeLetter(){
+
+if(gameOver) return
+if(currentCol<=0) return
+
+currentCol--
+
+grid[currentRow][currentCol]=""
+
+document.getElementById(`tile-${currentRow}-${currentCol}`).textContent=""
+
+}
+
+/* submit */
+
+function submitWord(){
+
+if(gameOver) return
+if(currentCol!==COLS) return
+
+let guess=grid[currentRow].join("")
+
+for(let i=0;i<COLS;i++){
+
+let tile=document.getElementById(`tile-${currentRow}-${i}`)
+let letter=guess[i]
+
+if(letter===word[i]){
+tile.classList.add("correct")
+updateKey(letter,"correct")
+}
+else if(word.includes(letter)){
+tile.classList.add("present")
+updateKey(letter,"present")
+}
+else{
+tile.classList.add("wrong")
+updateKey(letter,"wrong")
+}
+
+}
+
+if(guess===word){
+
+messageEl.textContent="YOU WIN"
+messageEl.className="win"
+restartBtn.style.display="block"
+gameOver=true
+return
+
+}
+
+currentRow++
+currentCol=0
+
+if(currentRow>=ROWS){
+
+messageEl.textContent="YOU LOSE — WORD: "+word
+messageEl.className="lose"
+restartBtn.style.display="block"
+gameOver=true
+
+}
+
+}
+
+function updateKey(letter,type){
+
+let key=document.getElementById("key-"+letter)
+if(!key) return
+
+if(type==="correct"){
+key.classList.add("correct")
+}
+else if(type==="present"){
+key.classList.add("present")
+}
+else{
+key.classList.add("wrong")
+}
+
+}
+
+/* keyboard */
+
+document.addEventListener("keydown",e=>{
+
+let k=e.key.toUpperCase()
+
+if(k==="ENTER") submitWord()
+else if(k==="BACKSPACE") removeLetter()
+else if(k.match(/[A-Z]/) && k.length===1) press(k)
+
+})
+
+</script>
+
+</body>
+</html>
